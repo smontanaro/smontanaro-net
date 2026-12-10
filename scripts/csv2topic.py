@@ -11,27 +11,26 @@ import sys
 from smontanaro.util import get_message_bits, get_topic
 from smontanaro.refdb import ensure_db
 
-TEMPLATE = """INSERT INTO topics VALUES('{topic}','{message-id}'); -- {topic!r}, {ip}"""
-URL = """https://www.smontanaro.net/{yr:4d}/{mo:02d}/{seq:04d}"""
+TEMPLATE = """INSERT INTO topics VALUES('{topic}','{message-id}');"""
+URL = """https://www.smontanaro.net/{yr:4d}/{mo:02d}/{seq:04d} ({sender!r}/{subject!r} {ip})"""
 
 def main():
     "see __doc__"
     conn = ensure_db(sys.argv[1])
     rdr = csv.DictReader(sys.stdin)
     # ruff: noqa: SIM905
-    yms = "yr mo seq".split()
+    yms = "yr mo seq sender subject".split()
     for row in rdr:
         existing = {
             (yr, mo, seq) for (yr, mo, seq, *rest) in get_topic(row["topic"], conn)
             }
-        if existing:
-            print("--", existing)
+        print("--", row["topic"], existing)
         bits = get_message_bits(row["message-id"], conn)
         for part in bits:
             row.update(dict(zip(yms, part)))
-            print("--", URL.format(**row), end=" ")
-            if part in existing:
-                print("(KNOWN)", end="")
+            print("--", URL.format(**row), end="")
+            if part[0:3] in existing:
+                print(" (KNOWN)", end="")
             print()
         if not bits:
             print("--", end=" ")
