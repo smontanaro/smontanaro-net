@@ -685,7 +685,7 @@ def get_topic(topic, conn):
 
 def get_message_bits(messageid, conn):
     return conn.execute("""
-      select distinct year, month, seq
+      select distinct year, month, seq, sender, subject
         from messages
         where messageid = ?
         order by year, month, seq
